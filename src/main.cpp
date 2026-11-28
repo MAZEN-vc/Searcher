@@ -1,3 +1,4 @@
+#include "app/updater.hpp"
 #include "app/window_manager.hpp"
 #include "config/frecency.hpp"
 #include "config/settings.hpp"
@@ -62,6 +63,11 @@ struct CliFlags {
     bool removeElevatedTask = false;
     bool quit = false;
     bool relaunch = false;
+    bool applyUpdate = false;
+    unsigned long applyUpdatePid = 0;
+    std::wstring applyUpdateTargetDir;
+    std::wstring applyUpdateStageDir;
+    std::wstring cleanupUpdateDir;
     std::wstring devUiDir;
 };
 
@@ -84,6 +90,13 @@ CliFlags parseCliFlags() {
             flags.quit = true;
         } else if (arg == L"--relaunch") {
             flags.relaunch = true;
+        } else if (arg == L"--apply-update" && i + 3 < argc) {
+            flags.applyUpdate = true;
+            flags.applyUpdatePid = wcstoul(argv[++i], nullptr, 10);
+            flags.applyUpdateTargetDir = argv[++i];
+            flags.applyUpdateStageDir = argv[++i];
+        } else if (arg == L"--cleanup-update" && i + 1 < argc) {
+            flags.cleanupUpdateDir = argv[++i];
         } else if (arg == L"--dev-ui" && i + 1 < argc) {
             flags.devUiDir = argv[++i];
         }
@@ -158,6 +171,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pC
         return rc;
     }
 
+    if (cli.applyUpdate) {
+        const bool ok = searcher::applyStagedPortableUpdate(
+            cli.applyUpdatePid, cli.applyUpdateTargetDir, cli.applyUpdateStageDir);
+        if (SUCCEEDED(comHr)) CoUninitialize();
+        return ok ? 0 : 1;
+    }
+
     MutexSecurity mutexSec;
     bool alreadyExists = false;
     HANDLE hMutex = acquireSingleInstanceMutex(mutexSec, alreadyExists);
@@ -227,6 +247,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pC
     }
 
     searcher::ensureDirExists(searcher::getDataDir());
+    if (!cli.cleanupUpdateDir.empty()) {
+        searcher::scheduleUpdateCleanup(cli.cleanupUpdateDir);
+    }
 
     const std::wstring settingsPath = searcher::AppSettings::defaultFilePath();
     const bool settingsMissing = (GetFileAttributesW(settingsPath.c_str()) == INVALID_FILE_ATTRIBUTES);

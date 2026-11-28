@@ -56,11 +56,22 @@ bool verifySha256Match(std::string_view expectedHex, std::string_view actualHex)
 UpdateInfo checkForUpdates(std::string_view githubRepo, std::string_view currentVersion);
 
 // Downloads portable ZIP + SHA256SUMS.txt to %TEMP%, verifies SHA-256, extracts via tar.exe,
-// writes a rollback-safe apply_update.cmd that preserves user data, and launches it detached.
+// and launches the extracted Searcher.exe --apply-update directly (zero console windows).
 bool downloadAndStagePortableUpdate(
     const UpdateInfo& info,
     const std::wstring& targetExePath,
     const UpdateProgressCallback& progress,
     std::string& errorOut);
+
+// Executed by the staged Searcher.exe (--apply-update <pid> <targetDir> <stageDir>):
+// waits for parent process exit, backs up Searcher.exe, swaps binaries while preserving
+// user data, and relaunches targetDir\Searcher.exe --relaunch --cleanup-update <stageDir>.
+bool applyStagedPortableUpdate(
+    unsigned long parentPid,
+    const std::wstring& targetDir,
+    const std::wstring& stageDir);
+
+// Removes the temporary staging folder in the background after the helper exits.
+void scheduleUpdateCleanup(const std::wstring& stageDir);
 
 }  // namespace searcher

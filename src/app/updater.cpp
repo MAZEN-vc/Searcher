@@ -6,6 +6,7 @@
 
 #include <windows.h>
 #include <bcrypt.h>
+#include <shellapi.h>
 #include <winhttp.h>
 
 #include <algorithm>
@@ -18,6 +19,7 @@
 #include <limits>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace searcher {
@@ -1134,105 +1136,211 @@ bool downloadAndStagePortableUpdate(
         return false;
     }
 
-    const std::wstring scriptPath = stageDir + L"\\apply_update.cmd";
-    const DWORD pid = GetCurrentProcessId();
-    const std::string targetDirUtf8 = wideToUtf8(targetDir);
-    const std::string payloadDirUtf8 = wideToUtf8(payloadDir);
-    const std::string stageDirUtf8 = wideToUtf8(stageDir);
-
-    // Rollback-safe updater batch script:
-    // - Waits for current Searcher process to exit
-    // - Backs up Searcher.exe -> Searcher.exe.bak
-    // - Copies Searcher.exe & docs ONLY (never touches data/, portable.flag, settings.json, frecency.json, index.bin, webview2/)
-    // - Rolls back Searcher.exe.bak on failure
-    // - Relaunches Searcher.exe --relaunch and cleans staging directory
-    std::string script;
-    script += "@echo off\r\n";
-    script += "setlocal\r\n";
-    script += "chcp 65001 >nul 2>&1\r\n";
-    script += "set \"PID=" + std::to_string(pid) + "\"\r\n";
-    script += "set \"TARGET=" + targetDirUtf8 + "\"\r\n";
-    script += "set \"PAYLOAD=" + payloadDirUtf8 + "\"\r\n";
-    script += "set \"STAGE=" + stageDirUtf8 + "\"\r\n";
-    script += "set /a TRIES=0\r\n";
-    script += ":wait_loop\r\n";
-    script += "tasklist /FI \"PID eq %PID%\" 2>nul | findstr /C:\"%PID%\" >nul\r\n";
-    script += "if not errorlevel 1 (\r\n";
-    script += "  set /a TRIES+=1\r\n";
-    script += "  if %TRIES% GEQ 30 goto do_apply\r\n";
-    script += "  ping -n 2 127.0.0.1 >nul\r\n";
-    script += "  goto wait_loop\r\n";
-    script += ")\r\n";
-    script += ":do_apply\r\n";
-    script += "if exist \"%TARGET%\\Searcher.exe.bak\" del /f /q \"%TARGET%\\Searcher.exe.bak\" >nul 2>&1\r\n";
-    script += "if exist \"%TARGET%\\Searcher.exe\" (\r\n";
-    script += "  move /y \"%TARGET%\\Searcher.exe\" \"%TARGET%\\Searcher.exe.bak\" >nul 2>&1\r\n";
-    script += "  if errorlevel 1 goto rollback\r\n";
-    script += ")\r\n";
-    script += "copy /y \"%PAYLOAD%\\Searcher.exe\" \"%TARGET%\\Searcher.exe\" >nul 2>&1\r\n";
-    script += "if errorlevel 1 goto rollback\r\n";
-    script += "for %%F in (LICENSE THIRD_PARTY_NOTICES.md CHANGELOG.md README.txt) do (\r\n";
-    script += "  if exist \"%PAYLOAD%\\%%F\" copy /y \"%PAYLOAD%\\%%F\" \"%TARGET%\\%%F\" >nul 2>&1\r\n";
-    script += ")\r\n";
-    script += "if exist \"%TARGET%\\Searcher.exe.bak\" del /f /q \"%TARGET%\\Searcher.exe.bak\" >nul 2>&1\r\n";
-    script += "start \"\" \"%TARGET%\\Searcher.exe\" --relaunch\r\n";
-    script += "goto cleanup\r\n";
-    script += ":rollback\r\n";
-    script += "if exist \"%TARGET%\\Searcher.exe.bak\" move /y \"%TARGET%\\Searcher.exe.bak\" \"%TARGET%\\Searcher.exe\" >nul 2>&1\r\n";
-    script += "if exist \"%TARGET%\\Searcher.exe\" start \"\" \"%TARGET%\\Searcher.exe\" --relaunch\r\n";
-    script += ":cleanup\r\n";
-    script += "ping -n 3 127.0.0.1 >nul\r\n";
-    script += "start \"\" /min cmd.exe /c rmdir /s /q \"%STAGE%\"\r\n";
-    script += "endlocal\r\n";
-
-    if (!writeFileAtomic(scriptPath, script)) {
-        errorOut = "Could not write update installer script";
-        removeDirectoryTree(stageDir);
-        return false;
-    }
+    auto canWriteToDirectory = [](const std::wstring& dir) -> bool {
+        const std::wstring probe = dir + L"\\.searcher_write_probe.tmp";
+        HANDLE h = CreateFileW(
+            toLongPath(probe).c_str(),
+            GENERIC_WRITE,
+            0,
+            nullptr,
+            CREATE_ALWAYS,
+            FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE,
+            nullptr);
+        if (h == INVALID_HANDLE_VALUE) {
+            return false;
+        }
+        CloseHandle(h);
+        return true;
+    };
 
     report("restarting", 98, "Launching updater and restarting Searcher...");
 
-    std::wstring sysDir(MAX_PATH, L'\0');
-    UINT sysLen = GetSystemDirectoryW(sysDir.data(), static_cast<UINT>(sysDir.size()));
-    if (sysLen == 0 || sysLen >= sysDir.size()) {
-        errorOut = "Could not locate cmd.exe";
+    const std::wstring payloadExe = payloadDir + L"\\Searcher.exe";
+    const DWORD pid = GetCurrentProcessId();
+    const std::wstring args = L"--apply-update " + std::to_wstring(pid) +
+                              L" \"" + targetDir + L"\" \"" + stageDir + L"\"";
+
+    bool launched = false;
+    if (canWriteToDirectory(targetDir)) {
+        std::wstring cmdLine = L"\"" + payloadExe + L"\" " + args;
+        std::vector<wchar_t> cmdBuf(cmdLine.begin(), cmdLine.end());
+        cmdBuf.push_back(L'\0');
+
+        STARTUPINFOW si{};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi{};
+        if (CreateProcessW(
+                payloadExe.c_str(),
+                cmdBuf.data(),
+                nullptr,
+                nullptr,
+                FALSE,
+                0,
+                nullptr,
+                payloadDir.c_str(),
+                &si,
+                &pi)) {
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+            launched = true;
+        }
+    } else {
+        SHELLEXECUTEINFOW sei{};
+        sei.cbSize = sizeof(sei);
+        sei.lpVerb = L"runas";
+        sei.lpFile = payloadExe.c_str();
+        sei.lpParameters = args.c_str();
+        sei.lpDirectory = payloadDir.c_str();
+        sei.nShow = SW_SHOWNORMAL;
+        launched = (ShellExecuteExW(&sei) != FALSE);
+    }
+
+    if (!launched) {
+        errorOut = "Could not launch extracted updater";
         removeDirectoryTree(stageDir);
         return false;
     }
-    sysDir.resize(sysLen);
-    const std::wstring cmdExe = sysDir + L"\\cmd.exe";
-    std::wstring cmdArgs = L"\"" + cmdExe + L"\" /c \"" + scriptPath + L"\"";
 
-    STARTUPINFOW si{};
-    si.cb = sizeof(si);
-    si.dwFlags = STARTF_USESHOWWINDOW;
-    si.wShowWindow = SW_HIDE;
-    PROCESS_INFORMATION pi{};
-
-    std::vector<wchar_t> argsBuf(cmdArgs.begin(), cmdArgs.end());
-    argsBuf.push_back(L'\0');
-
-    if (!CreateProcessW(
-            cmdExe.c_str(),
-            argsBuf.data(),
-            nullptr,
-            nullptr,
-            FALSE,
-            CREATE_NO_WINDOW | DETACHED_PROCESS,
-            nullptr,
-            tempRoot.c_str(),
-            &si,
-            &pi)) {
-        errorOut = "Could not launch update installer script";
-        removeDirectoryTree(stageDir);
-        return false;
-    }
-
-    CloseHandle(pi.hThread);
-    CloseHandle(pi.hProcess);
     report("restarting", 100, "Restarting to finish update...");
     return true;
+}
+
+bool applyStagedPortableUpdate(
+    unsigned long parentPid,
+    const std::wstring& targetDir,
+    const std::wstring& stageDir) {
+    if (targetDir.empty()) {
+        return false;
+    }
+
+    if (parentPid != 0) {
+        HANDLE hParent = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(parentPid));
+        if (hParent != nullptr) {
+            WaitForSingleObject(hParent, 30000);
+            CloseHandle(hParent);
+        }
+    }
+    Sleep(250);
+
+    const std::wstring selfExe = getExePath();
+    const std::wstring selfDir = parentDirOf(selfExe);
+    if (selfExe.empty() || selfDir.empty()) {
+        return false;
+    }
+
+    const std::wstring targetExe = targetDir + L"\\Searcher.exe";
+    const std::wstring backupExe = targetDir + L"\\Searcher.exe.bak";
+    const std::wstring longTarget = toLongPath(targetExe);
+    const std::wstring longBackup = toLongPath(backupExe);
+    const std::wstring longSelf = toLongPath(selfExe);
+
+    DeleteFileW(longBackup.c_str());
+
+    bool backedUp = false;
+    if (GetFileAttributesW(longTarget.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        for (int attempt = 0; attempt < 40; ++attempt) {
+            if (MoveFileExW(longTarget.c_str(), longBackup.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+                backedUp = true;
+                break;
+            }
+            Sleep(250);
+        }
+        if (!backedUp) {
+            return false;
+        }
+    }
+
+    bool copied = false;
+    for (int attempt = 0; attempt < 10; ++attempt) {
+        if (CopyFileW(longSelf.c_str(), longTarget.c_str(), FALSE)) {
+            copied = true;
+            break;
+        }
+        Sleep(200);
+    }
+
+    auto launchRelaunched = [&](bool withCleanup) {
+        std::wstring relaunchCmd = L"\"" + targetExe + L"\" --relaunch";
+        if (withCleanup && !stageDir.empty()) {
+            relaunchCmd += L" --cleanup-update \"" + stageDir + L"\"";
+        }
+        std::vector<wchar_t> cmdBuf(relaunchCmd.begin(), relaunchCmd.end());
+        cmdBuf.push_back(L'\0');
+        STARTUPINFOW si{};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi{};
+        if (CreateProcessW(
+                targetExe.c_str(),
+                cmdBuf.data(),
+                nullptr,
+                nullptr,
+                FALSE,
+                0,
+                nullptr,
+                targetDir.c_str(),
+                &si,
+                &pi)) {
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+        }
+    };
+
+    if (!copied) {
+        if (backedUp) {
+            MoveFileExW(longBackup.c_str(), longTarget.c_str(), MOVEFILE_REPLACE_EXISTING);
+        }
+        launchRelaunched(false);
+        return false;
+    }
+
+    // Update accompanying documentation files only; never touch data/, portable.flag,
+    // settings.json, frecency.json, index.bin, or webview2/.
+    static constexpr const wchar_t* kDocFiles[] = {
+        L"LICENSE",
+        L"THIRD_PARTY_NOTICES.md",
+        L"CHANGELOG.md",
+        L"README.txt"
+    };
+    for (const wchar_t* doc : kDocFiles) {
+        const std::wstring srcDoc = selfDir + L"\\" + doc;
+        if (GetFileAttributesW(toLongPath(srcDoc).c_str()) != INVALID_FILE_ATTRIBUTES) {
+            const std::wstring dstDoc = targetDir + L"\\" + doc;
+            CopyFileW(toLongPath(srcDoc).c_str(), toLongPath(dstDoc).c_str(), FALSE);
+        }
+    }
+
+    if (backedUp) {
+        DeleteFileW(longBackup.c_str());
+    }
+
+    launchRelaunched(true);
+    return true;
+}
+
+void scheduleUpdateCleanup(const std::wstring& stageDir) {
+    if (stageDir.empty()) {
+        return;
+    }
+    const std::wstring tempRoot = getTempDirW();
+    if (tempRoot.empty()) {
+        return;
+    }
+    const std::wstring expectedPrefix = tempRoot + L"\\Searcher-Update-";
+    if (stageDir.size() <= expectedPrefix.size() ||
+        _wcsnicmp(stageDir.c_str(), expectedPrefix.c_str(), expectedPrefix.size()) != 0 ||
+        stageDir.find(L"..") != std::wstring::npos) {
+        return;
+    }
+
+    std::thread([stageDir]() {
+        Sleep(1500);
+        for (int attempt = 0; attempt < 5; ++attempt) {
+            if (removeDirectoryTree(stageDir)) {
+                break;
+            }
+            Sleep(500);
+        }
+    }).detach();
 }
 
 }  // namespace searcher
