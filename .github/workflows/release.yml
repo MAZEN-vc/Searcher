@@ -1,0 +1,141 @@
+name: Release (Draft)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional tag name for the draft release (defaults to v<CMakeLists VERSION>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-draft-release:
+    name: Build, Test, Package & Create Draft Release
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve and validate release version
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $cmakeText = Get-Content -LiteralPath 'CMakeLists.txt' -Raw
+          if ($cmakeText -notmatch 'project\(\s*Searcher\s+VERSION\s+([0-9]+\.[0-9]+\.[0-9]+)') {
+              throw 'Could not parse Searcher version from CMakeLists.txt'
+          }
+          $cmakeVer = $Matches[1]
+
+          if ($env:EVENT_NAME -eq 'push' -and $env:REF_TYPE -eq 'tag') {
+              $tag = $env:REF_NAME.Trim()
+              $tagVer = $tag.TrimStart('v', 'V')
+              if ($tagVer -ne $cmakeVer) {
+                  throw "Git tag '$tag' ($tagVer) does not match CMakeLists.txt VERSION ($cmakeVer)."
+              }
+          } else {
+              $manualTag = $env:INPUT_TAG.Trim()
+              if ($manualTag) {
+                  if ($manualTag -notmatch '^v?[0-9]+\.[0-9]+\.[0-9]+$') {
+                      throw "Invalid tag format '$manualTag'. Expected vX.Y.Z."
+                  }
+                  $tagVer = $manualTag.TrimStart('v', 'V')
+                  if ($tagVer -ne $cmakeVer) {
+                      throw "Requested tag '$manualTag' does not match CMakeLists.txt VERSION ($cmakeVer)."
+                  }
+                  $tag = "v$tagVer"
+              } else {
+                  $tag = "v$cmakeVer"
+              }
+          }
+
+          "version=$cmakeVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag"          | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Resolved release version: $cmakeVer (tag: $tag)"
+
+      - name: Build Release, run unit tests, and package portable ZIP
+        env:
+          APP_GITHUB_REPO: ${{ github.repository }}
+        run: |
+          .\scripts\build.ps1 -Release -Test -Package -GithubRepo $env:APP_GITHUB_REPO
+
+      - name: Verify static CRT (/MT), version info, and SHA-256 checksums
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          $ver = $env:RELEASE_VERSION
+          $exe = Join-Path $PWD 'dist\Searcher.exe'
+          $zipName = "Searcher-v$ver-win64-portable.zip"
+          $zip = Join-Path $PWD "dist\$zipName"
+          $sums = Join-Path $PWD 'dist\SHA256SUMS.txt'
+
+          foreach ($f in @($exe, $zip, $sums)) {
+              if (-not (Test-Path $f)) { throw "Missing release artifact: $f" }
+          }
+
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = Get-ChildItem -Path (Join-Path $vsPath 'VC\Tools\MSVC') -Recurse -Filter 'dumpbin.exe' |
+              Where-Object { $_.FullName -like '*Hostx64\x64\dumpbin.exe' } |
+              Select-Object -First 1 -ExpandProperty FullName
+
+          $deps = & $dumpbin /nologo /dependents $exe
+          $deps | ForEach-Object { Write-Host $_ }
+          $forbidden = $deps | Select-String -Pattern '(?i)\b(MSVCP140|VCRUNTIME140|VCRUNTIME140_1|MSVCRT|UCRTBASE|api-ms-win-crt)'
+          if ($forbidden) {
+              throw "Dynamic MSVC/UCRT DLL dependency detected in Searcher.exe:`n$($forbidden -join "`n")"
+          }
+
+          $vi = (Get-Item $exe).VersionInfo
+          if ($vi.ProductName -ne 'Searcher' -or $vi.FileVersionRaw -eq '0.0.0.0') {
+              throw "Invalid VS_VERSION_INFO: ProductName='$($vi.ProductName)', FileVersionRaw='$($vi.FileVersionRaw)'"
+          }
+
+          $sumLines = Get-Content -LiteralPath $sums
+          $exeHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sumLines -notcontains "$exeHash  Searcher.exe") {
+              throw 'SHA256SUMS.txt mismatch for Searcher.exe'
+          }
+          if ($sumLines -notcontains "$zipHash  $zipName") {
+              throw "SHA256SUMS.txt mismatch for $zipName"
+          }
+          Write-Host 'Verified static CRT, VS_VERSION_INFO, and SHA256SUMS.txt successfully.'
+
+      - name: Upload portable release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Searcher-v${{ steps.meta.outputs.version }}-win64-portable
+          path: |
+            dist/Searcher-v${{ steps.meta.outputs.version }}-win64-portable.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Create DRAFT GitHub Release (never auto-publishes)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          $zip = "dist/Searcher-v$($env:RELEASE_VERSION)-win64-portable.zip"
+          $sums = 'dist/SHA256SUMS.txt'
+
+          gh release create $env:RELEASE_TAG $zip $sums `
+            --draft `
+            --target $env:RELEASE_SHA `
+            --title "Searcher $($env:RELEASE_TAG)" `
+            --generate-notes

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'" />
+  <title>Searcher Widget</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/widget.css" />
+</head>
+<body class="mode-widget density-comfortable" data-theme="dark">
+  <div id="widget-shell">
+    <!-- Edge & corner resize handles (disabled when locked) -->
+    <div id="widget-resize-handles" class="widget-resize-handles" aria-hidden="true">
+      <div class="rz-handle rz-top" data-resize="top"></div>
+      <div class="rz-handle rz-bottom" data-resize="bottom"></div>
+      <div class="rz-handle rz-left" data-resize="left"></div>
+      <div class="rz-handle rz-right" data-resize="right"></div>
+      <div class="rz-handle rz-tl" data-resize="topLeft"></div>
+      <div class="rz-handle rz-tr" data-resize="topRight"></div>
+      <div class="rz-handle rz-bl" data-resize="bottomLeft"></div>
+      <div class="rz-handle rz-br" data-resize="bottomRight"></div>
+    </div>
+
+    <!-- Widget Header -->
+    <header id="widget-header" class="widget-header">
+      <div class="widget-header-inner">
+        <div id="widget-drag-handle" class="widget-drag-handle" title="Drag to move widget (hold Alt for free placement)">
+          <span class="widget-brand-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="5.5" fill="var(--accent)" />
+              <circle cx="10.8" cy="10.8" r="4.1" stroke="#ffffff" stroke-width="2.1" />
+              <path d="M14 14L17.5 17.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="widget-header-title">Searcher</span>
+          <span id="widget-lock-pill" class="widget-lock-pill hidden">Locked</span>
+        </div>
+        <div class="widget-header-actions">
+          <button id="btn-widget-lock" class="widget-hdr-btn" type="button" title="Lock position &amp; size">
+            <svg id="icon-lock-open" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+            </svg>
+            <svg id="icon-lock-closed" class="hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </button>
+          <button id="btn-widget-expand" class="widget-hdr-btn" type="button" title="Open in Floating Search Bar (Ctrl+Enter)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"/>
+              <polyline points="9 21 3 21 3 15"/>
+              <line x1="21" y1="3" x2="14" y2="10"/>
+              <line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          </button>
+          <button id="btn-widget-settings" class="widget-hdr-btn" type="button" title="Widget Settings">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <button id="btn-widget-hide" class="widget-hdr-btn widget-hdr-close" type="button" title="Hide Desktop Widget (re-enable from tray)">
+            <svg width="12" height="12" viewBox="0 0 10 10">
+              <line x1="2" y1="2" x2="8" y2="8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              <line x1="8" y1="2" x2="2" y2="8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Search Input -->
+    <section id="widget-search-wrap" class="widget-search-wrap">
+      <div class="widget-search-box">
+        <div class="search-leading-icon" aria-hidden="true">
+          <svg id="widget-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="6.5"/>
+            <line x1="15.5" y1="15.5" x2="20" y2="20"/>
+          </svg>
+          <span id="widget-search-spinner" class="spinner hidden"></span>
+        </div>
+        <input
+          id="widget-search-input"
+          class="search-input widget-search-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search files and folders..."
+          aria-label="Search files and folders"
+        />
+        <button id="btn-widget-clear" class="icon-btn hidden" type="button" title="Clear search (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <line x1="17" y1="7" x2="7" y2="17"/>
+            <line x1="7" y1="7" x2="17" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main id="widget-body" class="widget-body">
+      <!-- Idle Info Sections -->
+      <section id="widget-idle-panel" class="widget-idle-panel"></section>
+
+      <!-- Live Compact Results Pane -->
+      <section id="widget-results-pane" class="results-pane hidden">
+        <div id="widget-columns-header" class="results-columns-header expanded-only" role="row"></div>
+        <div id="widget-results-scroll" class="results-scroll" tabindex="0" role="listbox" aria-label="Search results">
+          <div id="widget-results-spacer" class="results-spacer"></div>
+          <div id="widget-results-viewport" class="results-viewport"></div>
+        </div>
+        <div id="widget-results-empty" class="results-empty hidden"></div>
+      </section>
+    </main>
+
+    <!-- Compact Status Footer -->
+    <footer id="widget-footer" class="widget-footer">
+      <span class="index-status">
+        <span class="status-dot" id="widget-status-dot"></span>
+        <span id="widget-status-text">Initializing...</span>
+      </span>
+      <span id="widget-results-stats" class="widget-results-stats"></span>
+    </footer>
+  </div>
+
+  <!-- Custom Fluent Context Menu -->
+  <div id="context-menu" class="context-menu hidden" role="menu"></div>
+
+  <!-- Confirmation Dialog -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card confirm-card">
+      <div class="modal-header">
+        <h3 id="confirm-title">Confirm Action</h3>
+        <button id="confirm-close-x" class="icon-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="confirm-message"></p>
+        <p id="confirm-detail" class="confirm-detail hidden"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirm-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirm-ok-btn" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/widget.js"></script>
+</body>
+</html>

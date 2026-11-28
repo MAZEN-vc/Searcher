@@ -1,0 +1,39 @@
+# Build & packaging outputs
+build/
+out/
+dist/
+
+# Runtime & portable user data
+data/
+webview2/
+settings.json
+frecency.json
+index.bin
+portable.flag
+
+# Compiled artifacts & debug symbols
+*.pdb
+*.tmp
+*.ilk
+*.exp
+*.lib
+*.obj
+*.res
+*.log
+*.exe
+
+# IDE & editor files
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Windows & OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.lnk

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test (Windows x64 Release)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Release Searcher and run CTest suite
+        env:
+          APP_GITHUB_REPO: ${{ github.repository }}
+        run: |
+          .\scripts\build.ps1 -Release -Test -GithubRepo $env:APP_GITHUB_REPO
+
+      - name: Verify static MSVC CRT (/MT) and embedded version info
+        run: |
+          $exe = Join-Path $PWD 'dist\Searcher.exe'
+          if (-not (Test-Path $exe)) {
+              throw "Expected built executable at $exe"
+          }
+
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsPath) {
+              throw 'Unable to locate Visual Studio installation via vswhere.'
+          }
+
+          $dumpbin = Get-ChildItem -Path (Join-Path $vsPath 'VC\Tools\MSVC') -Recurse -Filter 'dumpbin.exe' |
+              Where-Object { $_.FullName -like '*Hostx64\x64\dumpbin.exe' } |
+              Select-Object -First 1 -ExpandProperty FullName
+          if (-not $dumpbin) {
+              throw 'Unable to locate Hostx64 dumpbin.exe.'
+          }
+
+          $deps = & $dumpbin /nologo /dependents $exe
+          $deps | ForEach-Object { Write-Host $_ }
+
+          $forbidden = $deps | Select-String -Pattern '(?i)\b(MSVCP140|VCRUNTIME140|VCRUNTIME140_1|MSVCRT|UCRTBASE|api-ms-win-crt)'
+          if ($forbidden) {
+              throw "Dynamic MSVC/UCRT DLL dependency detected in Searcher.exe:`n$($forbidden -join "`n")"
+          }
+
+          $vi = (Get-Item $exe).VersionInfo
+          Write-Host "ProductName=$($vi.ProductName) FileVersion=$($vi.FileVersionRaw)"
+          if ($vi.ProductName -ne 'Searcher') {
+              throw "Expected ProductName 'Searcher', got '$($vi.ProductName)'"
+          }
+          if ($vi.FileVersionRaw -eq '0.0.0.0') {
+              throw 'Expected non-zero FileVersionRaw in VS_VERSION_INFO'
+          }

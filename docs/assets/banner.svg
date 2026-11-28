@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" fill="none">
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1200" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D131F" />
+      <stop offset="50%" stop-color="#111A2B" />
+      <stop offset="100%" stop-color="#0B111C" />
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(360 150) rotate(25) scale(460 280)">
+      <stop offset="0%" stop-color="#0078D4" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#0078D4" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowCyan" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(940 280) rotate(-15) scale(360 240)">
+      <stop offset="0%" stop-color="#2899F5" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#2899F5" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="glassCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#141C2B" stop-opacity="0.94" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A8CFF" />
+      <stop offset="100%" stop-color="#006CBE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Backdrop -->
+  <rect width="1200" height="420" rx="18" fill="url(#canvasBg)" />
+  <rect width="1200" height="420" rx="18" fill="url(#glowBlue)" />
+  <rect width="1200" height="420" rx="18" fill="url(#glowCyan)" />
+  <rect x="1" y="1" width="1198" height="418" rx="17" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="2" />
+
+  <!-- Subtle grid dots -->
+  <g fill="#FFFFFF" fill-opacity="0.06">
+    <circle cx="48" cy="40" r="2" /><circle cx="88" cy="40" r="2" /><circle cx="128" cy="40" r="2" />
+    <circle cx="1072" cy="380" r="2" /><circle cx="1112" cy="380" r="2" /><circle cx="1152" cy="380" r="2" />
+  </g>
+
+  <!-- LEFT: Floating Quick-Search Bar (Alt+Space) -->
+  <g transform="translate(56, 44)">
+    <rect width="680" height="304" rx="16" fill="url(#glassCard)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+
+    <!-- Search Input Row -->
+    <rect x="16" y="16" width="648" height="46" rx="11" fill="#0F172A" fill-opacity="0.85" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2" />
+    <circle cx="40" cy="39" r="8" stroke="#38BDF8" stroke-width="2.2" />
+    <path d="M46 45 L51 50" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" />
+    <text x="64" y="44" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" fill="#F8FAFC">report ext:pdf</text>
+    <rect x="171" y="28" width="2" height="22" fill="#38BDF8" />
+    <rect x="572" y="26" width="78" height="26" rx="7" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="611" y="43" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#94A3B8">Alt+Space</text>
+
+    <!-- Filter Chips -->
+    <g transform="translate(16, 74)">
+      <rect x="0" y="0" width="54" height="24" rx="12" fill="url(#accentGrad)" />
+      <text x="27" y="16" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">All</text>
+      <rect x="62" y="0" width="72" height="24" rx="12" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.1" />
+      <text x="98" y="16" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#CBD5E1">Folders</text>
+      <rect x="142" y="0" width="64" height="24" rx="12" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.1" />
+      <text x="174" y="16" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#CBD5E1">Docs</text>
+      <rect x="214" y="0" width="72" height="24" rx="12" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.1" />
+      <text x="250" y="16" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#CBD5E1">Images</text>
+      <text x="648" y="16" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#64748B">4 matches in 1.2 ms</text>
+    </g>
+
+    <!-- Inline Calculator Card -->
+    <rect x="16" y="108" width="648" height="38" rx="9" fill="#0078D4" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.28" />
+    <text x="32" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7DD3FC">Quick Calc:</text>
+    <text x="112" y="132" font-family="Consolas, Segoe UI, monospace" font-size="13" fill="#E2E8F0">(128 * 4) + 32 = 544</text>
+    <text x="648" y="132" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#93C5FD">Enter to copy</text>
+
+    <!-- Results List -->
+    <g transform="translate(16, 156)">
+      <!-- Selected Row -->
+      <rect width="648" height="44" rx="9" fill="#0078D4" fill-opacity="0.24" stroke="#38BDF8" stroke-opacity="0.35" />
+      <rect x="12" y="11" width="22" height="22" rx="5" fill="#EF4444" fill-opacity="0.2" stroke="#F87171" stroke-opacity="0.6" />
+      <text x="23" y="26" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="700" fill="#FCA5A5">PDF</text>
+      <text x="46" y="21" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#FFFFFF">Q4_Annual_Report_2026.pdf</text>
+      <text x="46" y="36" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94A3B8">C:\Users\Documents\Finance</text>
+      <text x="634" y="26" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">2.4 MB</text>
+
+      <!-- Row 2 -->
+      <g transform="translate(0, 48)">
+        <rect width="648" height="40" rx="8" fill="#FFFFFF" fill-opacity="0.02" />
+        <rect x="12" y="9" width="22" height="22" rx="5" fill="#EF4444" fill-opacity="0.16" />
+        <text x="23" y="24" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="700" fill="#FCA5A5">PDF</text>
+        <text x="46" y="19" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#E2E8F0">Security_Audit_Report.pdf</text>
+        <text x="46" y="33" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748B">D:\Projects\Specs</text>
+        <text x="634" y="24" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#94A3B8">840 KB</text>
+      </g>
+
+      <!-- Row 3 -->
+      <g transform="translate(0, 90)">
+        <rect width="648" height="40" rx="8" fill="#FFFFFF" fill-opacity="0.02" />
+        <rect x="12" y="9" width="22" height="22" rx="5" fill="#EF4444" fill-opacity="0.16" />
+        <text x="23" y="24" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="700" fill="#FCA5A5">PDF</text>
+        <text x="46" y="19" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#E2E8F0">Weekly_Progress_Report.pdf</text>
+        <text x="46" y="33" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748B">C:\Users\Desktop\Work</text>
+        <text x="634" y="24" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#94A3B8">412 KB</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- RIGHT: Pinned Desktop Widget -->
+  <g transform="translate(768, 44)">
+    <rect width="376" height="304" rx="16" fill="url(#glassCard)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+
+    <!-- Widget Header -->
+    <text x="18" y="32" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Searcher Widget</text>
+    <rect x="276" y="16" width="82" height="22" rx="6" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.1" />
+    <text x="317" y="31" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94A3B8">Pinned</text>
+
+    <!-- Widget Search -->
+    <rect x="16" y="48" width="344" height="34" rx="9" fill="#0F172A" fill-opacity="0.8" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="30" y="69" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#64748B">Search files, folders, or paths...</text>
+
+    <!-- Pinned Folders -->
+    <text x="18" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#94A3B8">PINNED FOLDERS</text>
+    <rect x="16" y="114" width="166" height="34" rx="8" fill="#1E293B" fill-opacity="0.85" stroke="#FFFFFF" stroke-opacity="0.08" />
+    <text x="30" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#E2E8F0">Projects</text>
+    <rect x="194" y="114" width="166" height="34" rx="8" fill="#1E293B" fill-opacity="0.85" stroke="#FFFFFF" stroke-opacity="0.08" />
+    <text x="208" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#E2E8F0">Downloads</text>
+
+    <!-- Recent Files -->
+    <text x="18" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#94A3B8">RECENT FILES</text>
+    <rect x="16" y="180" width="344" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.03" />
+    <text x="28" y="198" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#E2E8F0">Architecture_Notes.md</text>
+    <rect x="16" y="212" width="344" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.03" />
+    <text x="28" y="230" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#E2E8F0">Budget_2026.xlsx</text>
+
+    <!-- Drives -->
+    <text x="18" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#94A3B8">DRIVES</text>
+    <rect x="16" y="270" width="166" height="22" rx="6" fill="#0F172A" />
+    <rect x="16" y="270" width="108" height="22" rx="6" fill="#0078D4" fill-opacity="0.65" />
+    <text x="26" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">C:  NTFS  65%</text>
+    <rect x="194" y="270" width="166" height="22" rx="6" fill="#0F172A" />
+    <rect x="194" y="270" width="70" height="22" rx="6" fill="#0EA5E9" fill-opacity="0.55" />
+    <text x="204" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">D:  NTFS  42%</text>
+  </g>
+
+  <!-- Bottom Feature Pills -->
+  <g transform="translate(56, 368)">
+    <rect x="0" y="0" width="164" height="28" rx="14" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="82" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">Windows 10 / 11 x64</text>
+
+    <rect x="178" y="0" width="186" height="28" rx="14" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="271" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">Zero Runtime Dependencies</text>
+
+    <rect x="378" y="0" width="142" height="28" rx="14" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="449" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">100% Offline Index</text>
+
+    <rect x="534" y="0" width="168" height="28" rx="14" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="618" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">SHA-256 Verified Updates</text>
+
+    <rect x="716" y="0" width="114" height="28" rx="14" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.12" />
+    <text x="773" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">MIT License</text>
+  </g>
+</svg>

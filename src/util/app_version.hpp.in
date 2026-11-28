@@ -1,0 +1,15 @@
+#pragma once
+
+namespace searcher {
+
+inline constexpr const char* kAppName = "Searcher";
+inline constexpr const wchar_t* kAppNameW = L"Searcher";
+inline constexpr const char* kAppVersion = "@PROJECT_VERSION@";
+inline constexpr int kAppVersionMajor = @PROJECT_VERSION_MAJOR@;
+inline constexpr int kAppVersionMinor = @PROJECT_VERSION_MINOR@;
+inline constexpr int kAppVersionPatch = @PROJECT_VERSION_PATCH@;
+inline constexpr const char* kAppGithubRepo = "@APP_GITHUB_REPO@";
+inline constexpr const char* kAppOrigin = "https://searcher.localhost";
+inline constexpr const wchar_t* kAppOriginW = L"https://searcher.localhost";
+
+}  // namespace searcher
