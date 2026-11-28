@@ -5,6 +5,14 @@ All notable changes to **Searcher** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-28
+
+### Fixed
+- **Portable Auto-Updater Cleanup**: Fixed `cmd.exe /c` quoting in the temporary update-cleanup step ([updater.cpp](src/app/updater.cpp)) so `%TEMP%\Searcher-Update-<version>\` is removed cleanly after applying an update.
+
+### Changed
+- **Repository & Documentation Polish**: Added vector logo/banner visuals (`docs/assets/logo.svg`, `docs/assets/banner.svg`), `.editorconfig`, `.github/ISSUE_TEMPLATE/config.yml`, and an upgraded [README.md](README.md) layout.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

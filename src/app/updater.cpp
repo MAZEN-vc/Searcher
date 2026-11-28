@@ -1182,7 +1182,7 @@ bool downloadAndStagePortableUpdate(
     script += "if exist \"%TARGET%\\Searcher.exe\" start \"\" \"%TARGET%\\Searcher.exe\" --relaunch\r\n";
     script += ":cleanup\r\n";
     script += "ping -n 3 127.0.0.1 >nul\r\n";
-    script += "start \"\" /min cmd.exe /c \"rmdir /s /q \\\"%STAGE%\\\"\"\r\n";
+    script += "start \"\" /min cmd.exe /c rmdir /s /q \"%STAGE%\"\r\n";
     script += "endlocal\r\n";
 
     if (!writeFileAtomic(scriptPath, script)) {
